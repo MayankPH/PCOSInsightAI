@@ -6,7 +6,8 @@ import { GoogleGenAI } from "@google/genai";
 //   - do not change this unless explicitly requested by the user
 
 // This API key is from Gemini Developer API Key, not vertex AI API Key
-const apiKey = process.env.GEMINI_API_KEY || "";
+// Prefer GEMINI_API_KEY over GOOGLE_API_KEY to avoid conflicts
+const apiKey = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || "";
 if (!apiKey && (process.env.NODE_ENV === 'production' || process.env.REPLIT_DEPLOYMENT === '1')) {
   console.warn('WARNING: GEMINI_API_KEY not configured. Chatbot will return error messages.');
 }
@@ -291,8 +292,15 @@ Remember: Be human, be warm, ask questions ONE AT A TIME, and make this feel lik
       message: messageText,
       retrievedContext: relevantContext
     };
-  } catch (error) {
+  } catch (error: any) {
     console.error("Gemini RAG Error:", error);
-    throw new Error(`Failed to generate response: ${error}`);
+    const errorMessage = error?.toString?.() || "";
+    if (errorMessage.includes("429") || errorMessage.includes("RESOURCE_EXHAUSTED") || errorMessage.includes("quota")) {
+      throw new Error("The AI service is temporarily busy due to rate limits. Please wait a minute and try again.");
+    }
+    if (errorMessage.includes("API_KEY_INVALID") || errorMessage.includes("401")) {
+      throw new Error("The AI service API key is invalid. Please check your configuration.");
+    }
+    throw new Error(`Failed to generate response. Please try again.`);
   }
 }

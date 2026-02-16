@@ -566,7 +566,9 @@ export async function registerRoutes(app: Express): Promise<Server> {
       res.json(response);
     } catch (error: any) {
       console.error('Chat error:', error);
-      res.status(500).json({ message: error.message || "Failed to generate chat response" });
+      const msg = error.message || "Failed to generate chat response";
+      const statusCode = msg.includes("rate limit") || msg.includes("temporarily busy") ? 429 : 500;
+      res.status(statusCode).json({ message: msg });
     }
   });
 
